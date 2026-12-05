@@ -12,6 +12,16 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom'],
+          'three-vendor': ['three'],
+        },
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     globals: true,

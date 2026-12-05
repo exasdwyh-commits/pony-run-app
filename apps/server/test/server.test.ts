@@ -6,12 +6,12 @@ import { LocalRepository } from '../src/db/localRepository.js';
 function createTestClient() {
   const repo = new LocalRepository({ persist: false });
   const { app } = createApp({ repo });
-  return request(app);
+  return { client: request(app), repo };
 }
 
 describe('《小马快跑》PRD v3.0 服务端全链路核心测试', () => {
   it('enforces 12,000 daily effective step cap and idempotent sync deltas', async () => {
-    const client = createTestClient();
+    const { client } = createTestClient();
 
     // 首次同步 15,000 步（初始种子已有 6,500 步）
     const res1 = await client
@@ -37,8 +37,26 @@ describe('《小马快跑》PRD v3.0 服务端全链路核心测试', () => {
     expect(res2.body.deltaExcessCoins).toBe(0);
   });
 
+  it('does not double-count weekly_total_steps on first sync of a new weekly race', async () => {
+    const { client } = createTestClient();
+
+    // u_cn_koc_01 初始种子无当日步数且无当前周赛记录，首次同步 4,000 步
+    const before = await client.get('/api/stable').set('x-user-id', 'u_cn_koc_01');
+    const prevWeekly = before.body.pony.weekly_stamina as number;
+
+    const synced = await client
+      .post('/api/steps/sync')
+      .set('x-user-id', 'u_cn_koc_01')
+      .send({ rawSteps: 4_000, source: 'health_connect', date: '2099-01-01' });
+
+    expect(synced.status).toBe(200);
+    expect(synced.body.deltaEffective).toBe(4_000);
+    expect(synced.body.overview.pony.weekly_stamina).toBe(prevWeekly + 4_000);
+    expect(synced.body.overview.weeklyProgress.weekly_total_steps).toBe(prevWeekly + 4_000);
+  });
+
   it('supports 2k/5k/8k harvest boxes and weekly 1-time rest day', async () => {
-    const client = createTestClient();
+    const { client } = createTestClient();
 
     // 种子中 u_cn_mom_01 已有 6500 步且已领 morning(2k)，可领 noon(5k)
     const noonRes = await client
@@ -65,18 +83,42 @@ describe('《小马快跑》PRD v3.0 服务端全链路核心测试', () => {
     expect(rest1.body.overview.today.is_rest_day).toBe(true);
   });
 
-  it('forbids competitive stat fields on pony outfits', async () => {
-    const client = createTestClient();
-    const res = await client
+  it('forbids competitive stat fields and unowned skin slots on pony outfits', async () => {
+    const { client } = createTestClient();
+
+    const statRes = await client
       .post('/api/pony/equip')
       .set('x-user-id', 'u_cn_mom_01')
       .send({ coat: 'coat_oat', speedBonus: 10 });
-    expect(res.status).toBe(400);
-    expect(res.body.error).toBe('SKIN_ATTRIBUTES_FORBIDDEN');
+    expect(statRes.status).toBe(400);
+    expect(statRes.body.error).toBe('SKIN_ATTRIBUTES_FORBIDDEN');
+
+    // 未解锁套装的外观部件禁止穿戴
+    const lockedRes = await client
+      .post('/api/pony/equip')
+      .set('x-user-id', 'u_cn_mom_01')
+      .send({ coat: 'coat_nonexistent_locked' });
+    expect(lockedRes.status).toBe(403);
+    expect(lockedRes.body.error).toBe('SKIN_NOT_UNLOCKED');
+
+    // 支持小马改名且受反霸凌守卫约束
+    const badName = await client
+      .patch('/api/pony/name')
+      .set('x-user-id', 'u_cn_mom_01')
+      .send({ ponyName: '别拖后腿胖马' });
+    expect(badName.status).toBe(400);
+    expect(badName.body.error).toBe('ANTI_BULLYING_VIOLATION');
+
+    const okName = await client
+      .patch('/api/pony/name')
+      .set('x-user-id', 'u_cn_mom_01')
+      .send({ ponyName: '晨露小马' });
+    expect(okName.status).toBe(200);
+    expect(okName.body.pony.pony_name).toBe('晨露小马');
   });
 
   it('enforces cross-border consent (428), strips PII, enforces CN pre-audit, and single-zone toggle', async () => {
-    const client = createTestClient();
+    const { client } = createTestClient();
 
     // 1. 未同意跨境公开时返回 428
     const denied = await client
@@ -166,8 +208,8 @@ describe('《小马快跑》PRD v3.0 服务端全链路核心测试', () => {
     ).toBe(true);
   });
 
-  it('rejects free-text stickers and supports preset sticker + grass', async () => {
-    const client = createTestClient();
+  it('rejects free-text stickers, deduplicates relations, and supports preset sticker + grass', async () => {
+    const { client } = createTestClient();
     const badSticker = await client
       .post('/api/plaza/postcards/pc_gl_tyo_03/sticker')
       .send({ stickerId: '你好呀随便写点' });
@@ -185,10 +227,26 @@ describe('《小马快跑》PRD v3.0 服务端全链路核心测试', () => {
       .send({});
     expect(grass.status).toBe(200);
     expect(grass.body.lightNotice).toContain('Shanghai');
+
+    // 重复关注同一用户应幂等返回已存在关系
+    const rel1 = await client
+      .post('/api/plaza/relations')
+      .set('x-user-id', 'u_cn_mom_01')
+      .send({ target_uid_hash: 'hash_tokyo_runner', relation_type: 'buddy' });
+    expect(rel1.status).toBe(200);
+    expect(rel1.body.alreadyExists).toBe(false);
+
+    const rel2 = await client
+      .post('/api/plaza/relations')
+      .set('x-user-id', 'u_cn_mom_01')
+      .send({ target_uid_hash: 'hash_tokyo_runner', relation_type: 'buddy' });
+    expect(rel2.status).toBe(200);
+    expect(rel2.body.alreadyExists).toBe(true);
+    expect(rel2.body.relation.relation_id).toBe(rel1.body.relation.relation_id);
   });
 
   it('settles 35k weekly race, generates deterministic replay, blocks bullying nudges, and runs KOC commerce loop', async () => {
-    const client = createTestClient();
+    const { client } = createTestClient();
 
     // 1. 周赛自动结算（36,200 步 >= 35,000，发放 2,500 积分）
     const settle = await client
@@ -208,13 +266,20 @@ describe('《小马快跑》PRD v3.0 服务端全链路核心测试', () => {
     expect(badNudge.status).toBe(400);
     expect(badNudge.body.error).toBe('ANTI_BULLYING_VIOLATION');
 
-    // 3. 禁止正装免费兑换
+    // 3. 禁止正装免费兑换 & 付邮防羊毛阀校验
     const fullsizeDenied = await client
       .post('/api/exchange/redeem')
       .set('x-user-id', 'u_cn_mom_01')
       .send({ itemId: 'akk_fullsize_box', postagePaid: true });
     expect(fullsizeDenied.status).toBe(400);
     expect(fullsizeDenied.body.error).toBe('FULLSIZE_FREE_REDEEM_FORBIDDEN');
+
+    const unpaidPostage = await client
+      .post('/api/exchange/redeem')
+      .set('x-user-id', 'u_cn_mom_01')
+      .send({ itemId: 'ex_sample_akk', postagePaid: false });
+    expect(unpaidPostage.status).toBe(400);
+    expect(unpaidPostage.body.error).toBe('POSTAGE_REQUIRED');
 
     // 4. 2,500 积分 + 付邮 ¥6.9 兑换试吃小样，自动跳小程序商城并触发 KOC 补贴
     const redeem = await client
@@ -223,6 +288,11 @@ describe('《小马快跑》PRD v3.0 服务端全链路核心测试', () => {
       .send({ itemId: 'ex_sample_akk', postagePaid: true });
     expect(redeem.status).toBe(200);
     expect(redeem.body.mallJump.kol_coupon_code).toBe('KOC-XIAOYA-35');
+
+    // 查询积分流水应包含周赛结算与小样兑换记录
+    const ledger = await client.get('/api/points/ledger').set('x-user-id', 'u_cn_mom_01');
+    expect(ledger.status).toBe(200);
+    expect(ledger.body.entries.length).toBeGreaterThanOrEqual(2);
 
     // 5. KOC 团长工作台查分佣，并模拟粉丝复购 ¥1000 正装（含35%分佣）
     const kocBefore = await client

@@ -1,6 +1,8 @@
 import {
   HARVEST_BOX_NODES,
+  PONY_SKIN_SETS,
   WEEKLY_RACE_GOAL_STEPS,
+  assertAntiBullyingText,
   calculateEffectiveSteps,
   findSkinSetById,
   pickEmotionBubble,
@@ -133,11 +135,13 @@ export class StableService {
     };
     await this.repo.saveDailySteps(updatedRecord);
 
+    // 先以更新前的 weekly_stamina 初始化周赛记录，避免新一周首次同步时重复累加 deltaEffective
+    const prevStamina = pony.weekly_stamina;
     pony.weekly_stamina += deltaEffective;
     pony.fashion_coins += deltaExcessCoins;
     await this.repo.savePony(pony);
 
-    const race = await this.ensureWeeklyRace(userId, user.team_code, pony.weekly_stamina);
+    const race = await this.ensureWeeklyRace(userId, user.team_code, prevStamina);
     race.weekly_total_steps += deltaEffective;
     race.is_qualified = race.weekly_total_steps >= WEEKLY_RACE_GOAL_STEPS;
     await this.repo.saveWeeklyRace(race);
@@ -217,9 +221,15 @@ export class StableService {
 
   async equipSkin(userId: string, skinInput: Record<string, unknown>) {
     // 严格守卫：绝不接受任何竞技属性字段
-    const allowedSlots = new Set(['coat', 'mane', 'saddle', 'accessory', 'background']);
+    const allowedSlots = new Set<keyof EquippedSkin>([
+      'coat',
+      'mane',
+      'saddle',
+      'accessory',
+      'background',
+    ]);
     for (const key of Object.keys(skinInput)) {
-      if (!allowedSlots.has(key)) {
+      if (!allowedSlots.has(key as keyof EquippedSkin)) {
         throw new AppError(
           'SKIN_ATTRIBUTES_FORBIDDEN',
           `统一底马皮肤仅限纯外观 5 槽位，禁止传入字段 "${key}"`,
@@ -229,6 +239,31 @@ export class StableService {
     }
 
     const { pony } = await this.requireUserAndPony(userId);
+
+    // 校验所穿戴的槽位是否属于用户已解锁的外观套装（支持跨已解锁套装自由混搭）
+    const unlockedSets = PONY_SKIN_SETS.filter((s) => pony.unlocked_skin_ids.includes(s.set_id));
+    const slotKeys: Array<keyof EquippedSkin> = [
+      'coat',
+      'mane',
+      'saddle',
+      'accessory',
+      'background',
+    ];
+    for (const slot of slotKeys) {
+      const requested = skinInput[slot];
+      if (typeof requested !== 'string') continue;
+      const isOwned =
+        requested === pony.equipped_skin_json[slot] ||
+        unlockedSets.some((s) => s.slots[slot] === requested);
+      if (!isOwned) {
+        throw new AppError(
+          'SKIN_NOT_UNLOCKED',
+          `外观部件 "${requested}" 尚未解锁，请先用风尚币或积分解锁对应套装`,
+          403,
+        );
+      }
+    }
+
     const nextSkin: EquippedSkin = {
       coat: typeof skinInput.coat === 'string' ? skinInput.coat : pony.equipped_skin_json.coat,
       mane: typeof skinInput.mane === 'string' ? skinInput.mane : pony.equipped_skin_json.mane,
@@ -249,6 +284,23 @@ export class StableService {
     return { pony };
   }
 
+  async renamePony(userId: string, rawName: string) {
+    const trimmed = rawName.trim();
+    if (trimmed.length < 1 || trimmed.length > 16) {
+      throw new AppError('INVALID_PONY_NAME', '小马名字需为 1–16 个字符', 400);
+    }
+    try {
+      assertAntiBullyingText(trimmed);
+    } catch (err) {
+      throw new AppError('ANTI_BULLYING_VIOLATION', (err as Error).message, 400);
+    }
+
+    const { pony } = await this.requireUserAndPony(userId);
+    pony.pony_name = trimmed;
+    await this.repo.savePony(pony);
+    return { pony };
+  }
+
   async unlockSkinSet(userId: string, setId: string) {
     const skinSet = findSkinSetById(setId);
     if (!skinSet) throw new AppError('SKIN_NOT_FOUND', '换装套装不存在', 404);
@@ -257,7 +309,7 @@ export class StableService {
     if (pony.unlocked_skin_ids.includes(setId)) {
       pony.equipped_skin_json = { ...skinSet.slots };
       await this.repo.savePony(pony);
-      return { pony, user, unlockedNow: false };
+      return { pony, user: toPublicUserProfile(user), unlockedNow: false };
     }
 
     if (skinSet.unlock_type === 'fashion_coins') {

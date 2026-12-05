@@ -151,6 +151,17 @@ export class PlazaService {
     relationType: RelationType,
     squadId: string | null = null,
   ) {
+    const existingList = await this.repo.listRelationsByUser(userId);
+    const existing = existingList.find(
+      (r) =>
+        r.target_uid_hash === targetUidHash &&
+        r.relation_type === relationType &&
+        (r.squad_id ?? null) === (squadId ?? null),
+    );
+    if (existing) {
+      return { relation: existing, alreadyExists: true };
+    }
+
     const relation = {
       relation_id: `rel_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       user_id: userId,
@@ -160,7 +171,7 @@ export class PlazaService {
       created_at: new Date().toISOString(),
     };
     await this.repo.saveRelation(relation);
-    return { relation };
+    return { relation, alreadyExists: false };
   }
 
   async approvePostcardForCn(postcardId: string) {

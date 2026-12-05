@@ -230,6 +230,15 @@ export function createApp(deps: AppDependencies = {}) {
     }),
   );
 
+  app.patch(
+    '/api/pony/name',
+    asyncHandler(async (req, res) => {
+      const body = z.object({ ponyName: z.string().min(1).max(32) }).parse(req.body ?? {});
+      const result = await stableService.renamePony(getActiveUserId(req), body.ponyName);
+      res.json(result);
+    }),
+  );
+
   app.post(
     '/api/stable/reward-ad',
     asyncHandler(async (req, res) => {
@@ -395,6 +404,14 @@ export function createApp(deps: AppDependencies = {}) {
   app.get('/api/exchange/catalog', (_req, res) => {
     res.json({ items: EXCHANGE_CATALOG, fullsizeFreeRedeemAllowed: false });
   });
+
+  app.get(
+    '/api/points/ledger',
+    asyncHandler(async (req, res) => {
+      const entries = await repo.listPointsLedger(getActiveUserId(req));
+      res.json({ entries });
+    }),
+  );
 
   app.post(
     '/api/exchange/redeem',
