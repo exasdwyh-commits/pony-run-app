@@ -13,10 +13,16 @@ export interface ServerConfig {
   cnDatabaseUrl: string;
   globalDatabaseUrl: string;
   redisUrl: string;
+  wechatAppId: string | null;
+  wechatAppSecret: string | null;
+  wechatMallAppId: string;
   isTest: boolean;
 }
 
 export function loadConfig(): ServerConfig {
+  const wechatAppId = process.env.WECHAT_APP_ID?.trim() || null;
+  const wechatAppSecret = process.env.WECHAT_APP_SECRET?.trim() || null;
+
   return {
     port: Number(process.env.PORT ?? 3001),
     storageMode: process.env.STORAGE_MODE === 'postgres' ? 'postgres' : 'local',
@@ -34,6 +40,9 @@ export function loadConfig(): ServerConfig {
       process.env.GLOBAL_DATABASE_URL ??
       'postgres://pony_global:pony_global_pass@localhost:5433/pony_run_global',
     redisUrl: process.env.REDIS_URL ?? 'redis://localhost:6379',
+    wechatAppId,
+    wechatAppSecret,
+    wechatMallAppId: process.env.WECHAT_MALL_APP_ID?.trim() || 'wx_pony_wellness_mall_01',
     isTest: process.env.NODE_ENV === 'test' || process.env.VITEST === 'true',
   };
 }
