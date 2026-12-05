@@ -3,6 +3,21 @@ import 'package:http/http.dart' as http;
 import '../config/api_config.dart';
 import '../models/models.dart';
 
+class ApiException implements Exception {
+  final int statusCode;
+  final String errorCode;
+  final String message;
+
+  const ApiException({
+    required this.statusCode,
+    required this.errorCode,
+    required this.message,
+  });
+
+  @override
+  String toString() => message;
+}
+
 class ApiClient {
   final String baseUrl;
   String userId;
@@ -17,13 +32,21 @@ class ApiClient {
         'x-user-id': userId,
       };
 
-  Future<Map<String, dynamic>> _get(String path) async {
-    final res = await http.get(Uri.parse('$baseUrl$path'), headers: _headers);
+  Map<String, dynamic> _parseResponse(http.Response res) {
     final body = jsonDecode(res.body) as Map<String, dynamic>;
     if (res.statusCode >= 400) {
-      throw Exception(body['message'] ?? 'API GET error');
+      throw ApiException(
+        statusCode: res.statusCode,
+        errorCode: body['error'] as String? ?? 'API_ERROR',
+        message: body['message'] as String? ?? '请求失败 (${res.statusCode})',
+      );
     }
     return body;
+  }
+
+  Future<Map<String, dynamic>> _get(String path) async {
+    final res = await http.get(Uri.parse('$baseUrl$path'), headers: _headers);
+    return _parseResponse(res);
   }
 
   Future<Map<String, dynamic>> _post(
@@ -33,13 +56,34 @@ class ApiClient {
       headers: _headers,
       body: jsonEncode(payload),
     );
-    final body = jsonDecode(res.body) as Map<String, dynamic>;
-    if (res.statusCode >= 400) {
-      throw Exception(body['message'] ?? 'API POST error');
-    }
-    return body;
+    return _parseResponse(res);
   }
 
+  Future<Map<String, dynamic>> _patch(
+      String path, Map<String, dynamic> payload) async {
+    final res = await http.patch(
+      Uri.parse('$baseUrl$path'),
+      headers: _headers,
+      body: jsonEncode(payload),
+    );
+    return _parseResponse(res);
+  }
+
+  // Bootstrap & Account
+  Future<Map<String, dynamic>> fetchBootstrapMeta() =>
+      _get('/api/bootstrap/meta');
+
+  Future<Map<String, dynamic>> giveCrossBorderConsent() =>
+      _post('/api/me/consent', {});
+
+  Future<Map<String, dynamic>> updatePreferences({
+    required bool thursdayNudgeEnabled,
+  }) =>
+      _patch('/api/me/preferences', {
+        'thursday_nudge_enabled': thursdayNudgeEnabled,
+      });
+
+  // Tab 1: Stable & Pony
   Future<Map<String, dynamic>> fetchStableOverview() => _get('/api/stable');
 
   Future<Map<String, dynamic>> syncSteps(int rawSteps,
@@ -52,15 +96,46 @@ class ApiClient {
   Future<Map<String, dynamic>> activateRestDay() =>
       _post('/api/stable/rest-day', {});
 
-  Future<List<GlobalPostcardModel>> fetchPlazaFeed(
-      {String tab = 'global', String viewerRegion = 'CN'}) async {
+  Future<Map<String, dynamic>> unlockSkinSet(String setId) =>
+      _post('/api/pony/unlock-skin', {'setId': setId});
+
+  Future<Map<String, dynamic>> renamePony(String ponyName) =>
+      _patch('/api/pony/name', {'ponyName': ponyName});
+
+  Future<Map<String, dynamic>> claimRewardAd() =>
+      _post('/api/stable/reward-ad', {});
+
+  // Tab 2: World Plaza
+  Future<Map<String, dynamic>> fetchPlazaFeedRaw({
+    String tab = 'global',
+    String viewerRegion = 'CN',
+  }) =>
+      _get('/api/plaza/feed?tab=$tab&viewerRegion=$viewerRegion');
+
+  Future<List<GlobalPostcardModel>> fetchPlazaFeed({
+    String tab = 'global',
+    String viewerRegion = 'CN',
+  }) async {
     final data =
-        await _get('/api/plaza/feed?tab=$tab&viewerRegion=$viewerRegion');
+        await fetchPlazaFeedRaw(tab: tab, viewerRegion: viewerRegion);
     final items = (data['items'] as List<dynamic>? ?? []);
     return items
         .map((e) => GlobalPostcardModel.fromJson(e as Map<String, dynamic>))
         .toList();
   }
+
+  Future<Map<String, dynamic>> createPostcard({
+    required int stepsCount,
+    required String imageUrl,
+    required String captionTemplateId,
+    required EquippedSkin skinSnapshot,
+  }) =>
+      _post('/api/plaza/postcards', {
+        'steps_count': stepsCount,
+        'image_url': imageUrl,
+        'caption_template_id': captionTemplateId,
+        'pony_skin_snapshot': skinSnapshot.toJson(),
+      });
 
   Future<void> sendSticker(String postcardId, String stickerId) async {
     await _post(
@@ -72,9 +147,36 @@ class ApiClient {
     return res['lightNotice'] as String? ?? '已送出青草';
   }
 
+  Future<Map<String, dynamic>> addRelation(
+    String targetUidHash, {
+    String relationType = 'buddy',
+  }) =>
+      _post('/api/plaza/relations', {
+        'target_uid_hash': targetUidHash,
+        'relation_type': relationType,
+      });
+
+  // Tab 3: Weekly Race, Squad Board, Badges, Exchange
   Future<Map<String, dynamic>> fetchCurrentRace() => _get('/api/races/current');
 
-  Future<Map<String, dynamic>> settleWeeklyRace() => _post('/api/races/settle', {});
+  Future<Map<String, dynamic>> settleWeeklyRace() =>
+      _post('/api/races/settle', {});
+
+  Future<RaceReplayModel> fetchReplay(String weekId) async {
+    final data = await _get('/api/races/replay/$weekId');
+    return RaceReplayModel.fromJson(data);
+  }
+
+  Future<Map<String, dynamic>> fetchSquadBoard() =>
+      _get('/api/races/squad-board');
+
+  Future<Map<String, dynamic>> sendGentleNudge(String message) =>
+      _post('/api/races/nudge', {'message': message});
+
+  Future<Map<String, dynamic>> fetchBadges() => _get('/api/races/badges');
+
+  Future<Map<String, dynamic>> claimBadge(String badgeId) =>
+      _post('/api/races/badges/$badgeId/claim', {});
 
   Future<List<ExchangeItemModel>> fetchExchangeCatalog() async {
     final data = await _get('/api/exchange/catalog');
@@ -90,7 +192,28 @@ class ApiClient {
         'postagePaid': postagePaid,
       });
 
-  Future<Map<String, dynamic>> fetchSpaceProfile() => _get('/api/space/profile');
+  // Tab 4: Personal Space, KOC Workbench & Compliance
+  Future<Map<String, dynamic>> fetchSpaceProfile() =>
+      _get('/api/space/profile');
 
-  Future<Map<String, dynamic>> fetchKocDashboard() => _get('/api/koc/dashboard');
+  Future<Map<String, dynamic>> fetchKocDashboard() =>
+      _get('/api/koc/dashboard');
+
+  Future<Map<String, dynamic>> joinSquad(String inviteCode) =>
+      _post('/api/koc/join-squad', {'invite_code': inviteCode});
+
+  Future<Map<String, dynamic>> simulateRepurchase({
+    double orderAmountRmb = 399,
+    String buyerNickname = '试吃转化粉丝',
+  }) =>
+      _post('/api/koc/simulate-repurchase', {
+        'order_amount_rmb': orderAmountRmb,
+        'buyer_nickname': buyerNickname,
+      });
+
+  Future<Map<String, dynamic>> fetchComplianceStatus() =>
+      _get('/api/compliance/status');
+
+  Future<Map<String, dynamic>> toggleSingleZoneMode(bool enabled) =>
+      _post('/api/compliance/single-zone-toggle', {'enabled': enabled});
 }

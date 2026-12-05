@@ -47,14 +47,23 @@ class PonyHomeShell extends StatefulWidget {
 class _PonyHomeShellState extends State<PonyHomeShell> {
   final ApiClient _api = ApiClient();
   int _tabIndex = 0;
+  int _accountEpoch = 0;
+
+  void _handleAccountChanged() {
+    setState(() => _accountEpoch += 1);
+  }
 
   @override
   Widget build(BuildContext context) {
     final screens = [
-      StableScreen(api: _api),
-      PlazaScreen(api: _api),
-      RaceScreen(api: _api),
-      SpaceScreen(api: _api),
+      StableScreen(key: ValueKey('stable_$_accountEpoch'), api: _api),
+      PlazaScreen(key: ValueKey('plaza_$_accountEpoch'), api: _api),
+      RaceScreen(key: ValueKey('race_$_accountEpoch'), api: _api),
+      SpaceScreen(
+        key: ValueKey('space_$_accountEpoch'),
+        api: _api,
+        onAccountChanged: _handleAccountChanged,
+      ),
     ];
 
     return Scaffold(
