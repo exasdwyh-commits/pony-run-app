@@ -51,3 +51,14 @@ pnpm db:migrate
 - [ ] 世界广场无私信聊天室、无自由长评论区，仅传输 `s01`–`s16` 贴纸事件 ID。
 - [ ] 互督看板与小马改名均经过 `assertAntiBullyingText` 拦截体重/身材焦虑与羞辱词。
 - [ ] 单区回退总开关 `/api/compliance/single-zone-toggle` 已在后台权限保护下完成演练。
+
+## 5. 安全鉴权与容器化构建
+
+- **会话鉴权 (`SESSION_SECRET`)**：`/api/auth/wechat` 签发 HMAC-SHA256 Bearer Token（7 天有效），客户端携带 `Authorization: Bearer <token>` 即可免 `x-user-id` 访问接口。
+- **管理员权限保护 (`ADMIN_API_KEY`)**：配置后，`/api/compliance/single-zone-toggle` 与 `/api/plaza/postcards/:id/approve-cn` 强制校验 `x-admin-key` 请求头，未携带或错误直接返回 `401 ADMIN_AUTH_REQUIRED`。
+- **接口限流 (`RATE_LIMIT_MAX_PER_MIN`)**：默认单 IP 每分钟 120 次请求，超限返回 `429 RATE_LIMIT_EXCEEDED`。
+- **Docker 多阶段生产镜像构建**：
+  ```bash
+  docker build -f apps/server/Dockerfile -t pony-run-server:latest .
+  docker build -f apps/web/Dockerfile -t pony-run-web:latest .
+  ```

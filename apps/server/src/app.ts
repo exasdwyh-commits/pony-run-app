@@ -23,6 +23,12 @@ import { PlazaService } from './services/plazaService.js';
 import { RaceService } from './services/raceService.js';
 import { SpaceService } from './services/spaceService.js';
 import { StableService } from './services/stableService.js';
+import {
+  createAdminGuard,
+  createRateLimiter,
+  resolveRequestUserId,
+  signSessionToken,
+} from './middleware/security.js';
 import { AppError, toPublicUserProfile } from './utils/errors.js';
 
 export interface AppDependencies {
@@ -51,11 +57,11 @@ export function createApp(deps: AppDependencies = {}) {
   const app = express();
   app.use(cors());
   app.use(express.json({ limit: '4mb' }));
+  app.use(createRateLimiter(config));
+  const adminGuard = createAdminGuard(config);
 
-  const getActiveUserId = (req: Request): string => {
-    const header = req.header('x-user-id');
-    return header && header.trim() ? header.trim() : 'u_cn_mom_01';
-  };
+  const getActiveUserId = (req: Request): string =>
+    resolveRequestUserId(req, config.sessionSecret);
 
   const asyncHandler =
     (fn: (req: Request, res: Response) => Promise<void>) =>
@@ -112,7 +118,7 @@ export function createApp(deps: AppDependencies = {}) {
       }
       if (!user) throw new AppError('USER_NOT_FOUND', '登录用户不存在', 404);
       res.json({
-        token: `demo_token_${user.user_id}`,
+        token: signSessionToken(user.user_id, config.sessionSecret),
         user: toPublicUserProfile(user),
       });
     }),
@@ -318,6 +324,7 @@ export function createApp(deps: AppDependencies = {}) {
 
   app.post(
     '/api/plaza/postcards/:id/approve-cn',
+    adminGuard,
     asyncHandler(async (req, res) => {
       const result = await plazaService.approvePostcardForCn(String(req.params.id));
       res.json(result);
@@ -511,6 +518,7 @@ export function createApp(deps: AppDependencies = {}) {
 
   app.post(
     '/api/compliance/single-zone-toggle',
+    adminGuard,
     asyncHandler(async (req, res) => {
       const body = z.object({ enabled: z.boolean() }).parse(req.body ?? {});
       const gw = await repo.getGatewayConfig();

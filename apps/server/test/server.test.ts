@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
+import { loadConfig } from '../src/config/env.js';
 import { LocalRepository } from '../src/db/localRepository.js';
 
 function createTestClient() {
@@ -318,5 +319,48 @@ describe('《小马快跑》PRD v3.0 服务端全链路核心测试', () => {
     expect(res.body.storageMode).toBe('local');
     expect(res.body.wechatMode).toBe('mock');
     expect(res.body.imageAuditMode).toBe('deterministic');
+  });
+
+  it('issues HMAC session tokens on WeChat login and enforces admin key on compliance endpoints', async () => {
+    const repo = new LocalRepository({ persist: false });
+    const config = {
+      ...loadConfig(),
+      adminApiKey: 'test_admin_secret_999',
+      sessionSecret: 'test_session_secret_abc',
+    };
+    const { app } = createApp({ repo, config });
+    const client = request(app);
+
+    // 1. 微信登录签发 HMAC Bearer Token，可用 Authorization 头鉴权
+    const login = await client.post('/api/auth/wechat').send({ code: 'koc' });
+    expect(login.status).toBe(200);
+    expect(login.body.token).toContain('.');
+
+    const meWithToken = await client
+      .get('/api/me')
+      .set('authorization', `Bearer ${login.body.token}`);
+    expect(meWithToken.status).toBe(200);
+    expect(meWithToken.body.user.user_id).toBe('u_cn_koc_01');
+
+    // 伪造 Token 返回 401
+    const badToken = await client
+      .get('/api/me')
+      .set('authorization', 'Bearer invalid.token');
+    expect(badToken.status).toBe(401);
+    expect(badToken.body.error).toBe('INVALID_TOKEN');
+
+    // 2. 配置 ADMIN_API_KEY 后，未带 x-admin-key 拦截单区总开关与人工复核放行
+    const deniedToggle = await client
+      .post('/api/compliance/single-zone-toggle')
+      .send({ enabled: true });
+    expect(deniedToggle.status).toBe(401);
+    expect(deniedToggle.body.error).toBe('ADMIN_AUTH_REQUIRED');
+
+    const okToggle = await client
+      .post('/api/compliance/single-zone-toggle')
+      .set('x-admin-key', 'test_admin_secret_999')
+      .send({ enabled: true });
+    expect(okToggle.status).toBe(200);
+    expect(okToggle.body.single_zone_mode).toBe(true);
   });
 });
