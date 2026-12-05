@@ -9,7 +9,7 @@ import {
   type PlazaFeedTab,
   type RegionCode,
 } from '@pony-run/shared';
-import { MockWeChatAdapter, type WeChatAdapter } from './adapters/wechat.js';
+import { createWeChatAdapter, type WeChatAdapter } from './adapters/wechat.js';
 import { buildComplianceStatus, ComplianceError } from './compliance/gateway.js';
 import {
   DeterministicImageModeration,
@@ -40,7 +40,7 @@ export function createApp(deps: AppDependencies = {}) {
       persist: !config.isTest,
       singleZoneModeDefault: config.singleZoneModeDefault,
     });
-  const wechat = deps.wechat ?? new MockWeChatAdapter();
+  const wechat = deps.wechat ?? createWeChatAdapter(config);
   const moderator = deps.moderator ?? new DeterministicImageModeration();
 
   const stableService = new StableService(repo);

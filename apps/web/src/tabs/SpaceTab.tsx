@@ -64,6 +64,8 @@ export function SpaceTab({
     kocDashboard?.attribution.squad_name ?? '小雅的 21 天元气燃脂马场',
   );
   const [busy, setBusy] = useState(false);
+  const [ledgerFilter, setLedgerFilter] = useState<'all' | 'race' | 'exchange' | 'badge'>('all');
+  const [ledgerExpanded, setLedgerExpanded] = useState(false);
 
   return (
     <>
@@ -378,35 +380,90 @@ export function SpaceTab({
       </section>
 
       {/* 积分流水明细 */}
-      {pointsLedger.length > 0 && (
-        <section className="paper-surface" aria-label="积分明细账本">
-          <div className="section-head">
-            <h3 className="section-title">积分账本最近记录</h3>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {pointsLedger.slice(0, 4).map((l) => (
-              <div
-                key={l.ledger_id}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  fontSize: 12.5,
-                  borderBottom: '1px dashed var(--border-warm)',
-                  paddingBottom: 5,
-                }}
-              >
-                <span style={{ color: 'var(--ink-secondary)' }}>{l.description}</span>
-                <strong
-                  className="tabular-nums"
-                  style={{ color: l.delta_points >= 0 ? 'var(--brand-sage-deep)' : 'var(--brand-terracotta)' }}
-                >
-                  {l.delta_points >= 0 ? `+${l.delta_points}` : l.delta_points}
-                </strong>
+      {pointsLedger.length > 0 && (() => {
+        const filteredLedger = pointsLedger.filter((l) => {
+          if (ledgerFilter === 'all') return true;
+          if (ledgerFilter === 'race') return l.source_type === 'weekly_race';
+          if (ledgerFilter === 'badge') return l.source_type === 'badge_bonus';
+          return l.source_type.startsWith('exchange_');
+        });
+        const visibleLedger = ledgerExpanded ? filteredLedger : filteredLedger.slice(0, 4);
+        return (
+          <section className="paper-surface" aria-label="积分明细账本">
+            <div className="section-head">
+              <h3 className="section-title">积分账本（{filteredLedger.length} 条）</h3>
+              <div style={{ display: 'flex', gap: 4 }}>
+                {(
+                  [
+                    ['all', '全部'],
+                    ['race', '周赛'],
+                    ['exchange', '兑换'],
+                    ['badge', '徽章'],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={ledgerFilter === key ? 'btn-primary' : 'btn-secondary'}
+                    style={{ padding: '3px 8px', fontSize: 11 }}
+                    onClick={() => setLedgerFilter(key)}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
-            ))}
-          </div>
-        </section>
-      )}
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {visibleLedger.map((l) => (
+                <div
+                  key={l.ledger_id}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 8,
+                    fontSize: 12.5,
+                    borderBottom: '1px dashed var(--border-warm)',
+                    paddingBottom: 5,
+                  }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ color: 'var(--ink-secondary)' }}>{l.description}</div>
+                    <div className="muted-text" style={{ fontSize: 10.5 }}>
+                      {l.created_at.slice(0, 10)}
+                      {l.redeem_code ? ` · 核销码 ${l.redeem_code}` : ''}
+                    </div>
+                  </div>
+                  <strong
+                    className="tabular-nums"
+                    style={{
+                      flexShrink: 0,
+                      color: l.delta_points >= 0 ? 'var(--brand-sage-deep)' : 'var(--brand-terracotta)',
+                    }}
+                  >
+                    {l.delta_points >= 0 ? `+${l.delta_points}` : l.delta_points}
+                  </strong>
+                </div>
+              ))}
+              {filteredLedger.length === 0 && (
+                <div className="muted-text" style={{ fontSize: 12, textAlign: 'center', padding: '6px 0' }}>
+                  该分类下暂无积分记录
+                </div>
+              )}
+            </div>
+            {filteredLedger.length > 4 && (
+              <button
+                type="button"
+                className="btn-secondary"
+                style={{ width: '100%', marginTop: 8, fontSize: 12 }}
+                onClick={() => setLedgerExpanded((v) => !v)}
+              >
+                {ledgerExpanded ? '收起记录' : `展开全部 ${filteredLedger.length} 条记录`}
+              </button>
+            )}
+          </section>
+        );
+      })()}
 
       {/* 双区隔离与单区一键总开关 */}
       <ComplianceInspector

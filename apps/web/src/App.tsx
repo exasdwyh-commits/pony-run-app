@@ -284,6 +284,13 @@ export function App() {
                   await loadAllData(userId, plazaTab, viewerRegion);
                 });
               }}
+              onRenamePony={async (ponyName: string) => {
+                await withFeedback(async () => {
+                  await api.renamePony(userId, ponyName);
+                  showToast(`小马已更名为「${ponyName}」`);
+                  await loadAllData(userId, plazaTab, viewerRegion);
+                });
+              }}
             />
           )}
 

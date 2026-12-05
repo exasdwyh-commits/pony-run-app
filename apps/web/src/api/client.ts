@@ -132,6 +132,15 @@ export const api = {
       { method: 'POST', body: JSON.stringify({ setId }) },
     ),
 
+  renamePony: (userId: string, ponyName: string) =>
+    requestJson<{ pony: Pony }>('/api/pony/name', userId, {
+      method: 'PATCH',
+      body: JSON.stringify({ ponyName }),
+    }),
+
+  getPointsLedger: (userId: string) =>
+    requestJson<{ entries: PointsLedger[] }>('/api/points/ledger', userId),
+
   claimRewardAd: (userId: string) =>
     requestJson<{ bonusCoins: number; pony: Pony; message: string }>(
       '/api/stable/reward-ad',

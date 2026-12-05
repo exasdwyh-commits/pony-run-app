@@ -6,6 +6,7 @@ import {
   Shield,
   Tv,
   CheckCircle2,
+  Pencil,
 } from 'lucide-react';
 import {
   DAILY_EFFECTIVE_STEP_CAP,
@@ -28,6 +29,7 @@ interface StableTabProps {
   onEquipOrUnlockSkin: (skinSet: SkinOutfitSet, isUnlocked: boolean) => Promise<void>;
   onEquipSlot: (slot: SkinSlot, value: string) => Promise<void>;
   onClaimRewardAd: () => Promise<void>;
+  onRenamePony: (ponyName: string) => Promise<void>;
 }
 
 export function StableTab({
@@ -38,12 +40,15 @@ export function StableTab({
   onEquipOrUnlockSkin,
   onEquipSlot,
   onClaimRewardAd,
+  onRenamePony,
 }: StableTabProps) {
   const { user, pony, today, emotionBubble, weeklyProgress, teamTug } = overview;
   const [customSteps, setCustomSteps] = useState(String(Math.max(today.raw_steps + 2500, 8500)));
   const [busy, setBusy] = useState(false);
   const [actionMode, setActionMode] = useState<PonyActionMode>('Idle');
   const [activeSlot, setActiveSlot] = useState<SkinSlot>('coat');
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState(pony.pony_name);
 
   const unlockedSets = PONY_SKIN_SETS.filter((s) => pony.unlocked_skin_ids.includes(s.set_id));
 
@@ -75,7 +80,73 @@ export function StableTab({
       <section className="paper-surface" aria-label="我的马厩牧场">
         <div className="section-head">
           <div>
-            <h2 className="section-title">{pony.pony_name} 的晨光马厩</h2>
+            {editingName ? (
+              <form
+                style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const trimmed = nameDraft.trim();
+                  if (!trimmed) return;
+                  await runAction(async () => {
+                    await onRenamePony(trimmed);
+                    setEditingName(false);
+                  });
+                }}
+              >
+                <input
+                  type="text"
+                  maxLength={16}
+                  value={nameDraft}
+                  onChange={(e) => setNameDraft(e.target.value)}
+                  aria-label="修改小马名字"
+                  style={{
+                    width: 120,
+                    padding: '4px 8px',
+                    borderRadius: 8,
+                    border: '1px solid var(--border-strong)',
+                    background: 'var(--surface-paper)',
+                    fontSize: 13,
+                  }}
+                />
+                <button type="submit" className="btn-primary" style={{ padding: '4px 10px', fontSize: 12 }} disabled={busy}>
+                  保存
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  style={{ padding: '4px 8px', fontSize: 12 }}
+                  onClick={() => {
+                    setNameDraft(pony.pony_name);
+                    setEditingName(false);
+                  }}
+                >
+                  取消
+                </button>
+              </form>
+            ) : (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <h2 className="section-title">{pony.pony_name} 的晨光马厩</h2>
+                <button
+                  type="button"
+                  aria-label="编辑小马名字"
+                  title="给小马起名"
+                  onClick={() => {
+                    setNameDraft(pony.pony_name);
+                    setEditingName(true);
+                  }}
+                  style={{
+                    border: 'none',
+                    background: 'transparent',
+                    color: 'var(--ink-secondary)',
+                    cursor: 'pointer',
+                    padding: 2,
+                    display: 'inline-flex',
+                  }}
+                >
+                  <Pencil size={13} />
+                </button>
+              </div>
+            )}
             <div className="muted-text" style={{ fontSize: 12.5 }}>
               {user.flag_code} {user.city_name} · 连续坚持{' '}
               <strong className="tabular-nums">{user.streak_days}</strong> 天
