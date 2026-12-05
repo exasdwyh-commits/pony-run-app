@@ -12,7 +12,7 @@ import {
 import { createWeChatAdapter, type WeChatAdapter } from './adapters/wechat.js';
 import { buildComplianceStatus, ComplianceError } from './compliance/gateway.js';
 import {
-  DeterministicImageModeration,
+  createImageModerationProvider,
   type ImageModerationProvider,
 } from './compliance/imageAudit.js';
 import { loadConfig, type ServerConfig } from './config/env.js';
@@ -41,7 +41,7 @@ export function createApp(deps: AppDependencies = {}) {
       singleZoneModeDefault: config.singleZoneModeDefault,
     });
   const wechat = deps.wechat ?? createWeChatAdapter(config);
-  const moderator = deps.moderator ?? new DeterministicImageModeration();
+  const moderator = deps.moderator ?? createImageModerationProvider(config);
 
   const stableService = new StableService(repo);
   const plazaService = new PlazaService(repo, moderator);
@@ -65,7 +65,14 @@ export function createApp(deps: AppDependencies = {}) {
 
   // Healthcheck & Catalog Metadata
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, service: 'pony-run-server', region: config.regionCode });
+    res.json({
+      ok: true,
+      service: 'pony-run-server',
+      region: config.regionCode,
+      storageMode: config.storageMode,
+      wechatMode: config.wechatAppId && config.wechatAppSecret ? 'live' : 'mock',
+      imageAuditMode: config.imageAuditWebhookUrl ? 'cloud' : 'deterministic',
+    });
   });
 
   app.get(

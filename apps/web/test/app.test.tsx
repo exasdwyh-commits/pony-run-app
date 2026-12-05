@@ -5,6 +5,7 @@ import { PONY_SKIN_SETS, PRESET_STICKERS } from '@pony-run/shared';
 import { PonyCanvas } from '../src/components/PonyCanvas';
 import { PonyStage3D } from '../src/components/PonyStage3D';
 import { PolaroidCard } from '../src/components/PolaroidCard';
+import { SpaceTab } from '../src/tabs/SpaceTab';
 import { resolveAtmosphere } from '../src/three/atmosphere';
 import { applySkinToPony } from '../src/three/ponyModel';
 import { createWaterShaderMaterial } from '../src/three/waterShader';
@@ -90,5 +91,63 @@ describe('《小马快跑》Web UI 与 3D 渲染管线核心测试', () => {
 
     fireEvent.click(screen.getByText(/送草料/));
     expect(onSendGrass).toHaveBeenCalledWith('pc_test_01');
+  });
+
+  it('filters and expands points ledger entries in SpaceTab', () => {
+    render(
+      <SpaceTab
+        user={{
+          user_id: 'u_cn_mom_01',
+          uid_hash: 'hash_mom',
+          region_code: 'CN',
+          nickname: '林小满',
+          city_name: 'Shanghai',
+          flag_code: '🇨🇳',
+          team_code: 'CN-SH',
+          inviter_kol_id: null,
+          streak_days: 12,
+          rest_days_left: 1,
+          cross_border_consent_at: null,
+          thursday_nudge_enabled: false,
+          is_koc: false,
+          points_balance: 3200,
+        }}
+        pony={{
+          pony_id: 'pony_01',
+          user_id: 'u_cn_mom_01',
+          pony_name: '燕麦奶糖',
+          equipped_skin_json: PONY_SKIN_SETS[0]!.slots,
+          unlocked_skin_ids: ['set_01_morning_oat'],
+          weekly_stamina: 36200,
+          fashion_coins: 300,
+          hay_count: 15,
+          showcase_badge_ids: ['badge_first_35k'],
+        }}
+        badges={[
+          { badge_id: 'badge_first_35k', title: '首次完赛', gradient: ['#E06D44', '#F3B562'], icon: '🏅', unlocked: true },
+        ]}
+        myPostcards={[]}
+        pointsLedger={[
+          { ledger_id: 'l1', user_id: 'u_cn_mom_01', delta_points: 2500, source_type: 'weekly_race', redeem_code: null, description: '周赛完赛奖励', created_at: '2026-12-01T00:00:00.000Z' },
+          { ledger_id: 'l2', user_id: 'u_cn_mom_01', delta_points: -2500, source_type: 'exchange_sample', redeem_code: 'PR-TEST-01', description: '兑换 AKK 试吃小样', created_at: '2026-12-02T00:00:00.000Z' },
+        ]}
+        boundSquad={null}
+        kocDashboard={null}
+        complianceStatus={null}
+        onJoinSquad={vi.fn()}
+        onCreateSquad={vi.fn()}
+        onSimulateRepurchase={vi.fn()}
+        onToggleSingleZone={vi.fn()}
+        onSharePostcardPoster={vi.fn()}
+        onCopyText={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('周赛完赛奖励')).toBeInTheDocument();
+    expect(screen.getByText(/核销码 PR-TEST-01/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '兑换' }));
+    expect(screen.queryByText('周赛完赛奖励')).not.toBeInTheDocument();
+    expect(screen.getByText('兑换 AKK 试吃小样')).toBeInTheDocument();
   });
 });

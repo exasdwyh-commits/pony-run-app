@@ -309,4 +309,14 @@ describe('《小马快跑》PRD v3.0 服务端全链路核心测试', () => {
     expect(repurchase.body.baseCommission).toBe(350);
     expect(repurchase.body.attribution.settled_amount).toBeGreaterThan(prevSettled);
   });
+
+  it('exposes runtime mode diagnostics on /api/health', async () => {
+    const { client } = createTestClient();
+    const res = await client.get('/api/health');
+    expect(res.status).toBe(200);
+    expect(res.body.ok).toBe(true);
+    expect(res.body.storageMode).toBe('local');
+    expect(res.body.wechatMode).toBe('mock');
+    expect(res.body.imageAuditMode).toBe('deterministic');
+  });
 });
