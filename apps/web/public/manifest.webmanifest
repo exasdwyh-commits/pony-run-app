@@ -1,0 +1,10 @@
+{
+  "name": "小马快跑 PonyRun",
+  "short_name": "小马快跑",
+  "description": "种菜收菜式小马养成 × Keep 式低门槛主题奖牌 × 全球步数明信片",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF6EE",
+  "theme_color": "#E06D44",
+  "icons": []
+}

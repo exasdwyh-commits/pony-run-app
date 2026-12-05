@@ -1,0 +1,362 @@
+{
+  "pipeline": "local-blender-5.2.1-procedural + pillow-11.3-qa",
+  "models": [
+    {
+      "file": "assets/models/pony_base.glb",
+      "bytes": 680732,
+      "technical_checks_passed": true
+    },
+    {
+      "file": "assets/models/ranch_diorama.glb",
+      "bytes": 423316,
+      "technical_checks_passed": true
+    },
+    {
+      "file": "assets/models/race_track.glb",
+      "bytes": 312596,
+      "technical_checks_passed": true
+    }
+  ],
+  "skins": [
+    {
+      "file": "assets/skins/set_01_morning_oat.png",
+      "size": [
+        256,
+        256
+      ],
+      "has_real_alpha": true,
+      "alpha_range": [
+        0,
+        255
+      ],
+      "bytes": 5557,
+      "technical_checks_passed": true
+    },
+    {
+      "file": "assets/skins/set_02_sycamore_autumn.png",
+      "size": [
+        256,
+        256
+      ],
+      "has_real_alpha": true,
+      "alpha_range": [
+        0,
+        255
+      ],
+      "bytes": 6077,
+      "technical_checks_passed": true
+    },
+    {
+      "file": "assets/skins/set_03_sakura_cloud.png",
+      "size": [
+        256,
+        256
+      ],
+      "has_real_alpha": true,
+      "alpha_range": [
+        0,
+        255
+      ],
+      "bytes": 4823,
+      "technical_checks_passed": true
+    },
+    {
+      "file": "assets/skins/set_04_matcha_breeze.png",
+      "size": [
+        256,
+        256
+      ],
+      "has_real_alpha": true,
+      "alpha_range": [
+        0,
+        255
+      ],
+      "bytes": 5369,
+      "technical_checks_passed": true
+    },
+    {
+      "file": "assets/skins/set_05_sunset_caramel.png",
+      "size": [
+        256,
+        256
+      ],
+      "has_real_alpha": true,
+      "alpha_range": [
+        0,
+        255
+      ],
+      "bytes": 6010,
+      "technical_checks_passed": true
+    },
+    {
+      "file": "assets/skins/set_06_blueberry_salt.png",
+      "size": [
+        256,
+        256
+      ],
+      "has_real_alpha": true,
+      "alpha_range": [
+        0,
+        255
+      ],
+      "bytes": 5233,
+      "technical_checks_passed": true
+    },
+    {
+      "file": "assets/skins/set_07_lavender_field.png",
+      "size": [
+        256,
+        256
+      ],
+      "has_real_alpha": true,
+      "alpha_range": [
+        0,
+        255
+      ],
+      "bytes": 5121,
+      "technical_checks_passed": true
+    },
+    {
+      "file": "assets/skins/set_08_honey_peach.png",
+      "size": [
+        256,
+        256
+      ],
+      "has_real_alpha": true,
+      "alpha_range": [
+        0,
+        255
+      ],
+      "bytes": 5593,
+      "technical_checks_passed": true
+    },
+    {
+      "file": "assets/skins/set_09_starry_camp.png",
+      "size": [
+        256,
+        256
+      ],
+      "has_real_alpha": true,
+      "alpha_range": [
+        0,
+        255
+      ],
+      "bytes": 5359,
+      "technical_checks_passed": true
+    },
+    {
+      "file": "assets/skins/set_10_laurel_gala.png",
+      "size": [
+        256,
+        256
+      ],
+      "has_real_alpha": true,
+      "alpha_range": [
+        0,
+        255
+      ],
+      "bytes": 5390,
+      "technical_checks_passed": true
+    }
+  ],
+  "icons": [
+    {
+      "file": "assets/icons/box_morning.png",
+      "size": [
+        256,
+        256
+      ],
+      "has_real_alpha": true,
+      "alpha_range": [
+        0,
+        255
+      ],
+      "bytes": 6314,
+      "technical_checks_passed": true
+    },
+    {
+      "file": "assets/icons/box_noon.png",
+      "size": [
+        256,
+        256
+      ],
+      "has_real_alpha": true,
+      "alpha_range": [
+        0,
+        255
+      ],
+      "bytes": 6122,
+      "technical_checks_passed": true
+    },
+    {
+      "file": "assets/icons/box_evening.png",
+      "size": [
+        256,
+        256
+      ],
+      "has_real_alpha": true,
+      "alpha_range": [
+        0,
+        255
+      ],
+      "bytes": 6229,
+      "technical_checks_passed": true
+    },
+    {
+      "file": "assets/icons/item_hay.png",
+      "size": [
+        256,
+        256
+      ],
+      "has_real_alpha": true,
+      "alpha_range": [
+        0,
+        255
+      ],
+      "bytes": 3112,
+      "technical_checks_passed": true
+    },
+    {
+      "file": "assets/icons/item_coin.png",
+      "size": [
+        256,
+        256
+      ],
+      "has_real_alpha": true,
+      "alpha_range": [
+        0,
+        255
+      ],
+      "bytes": 4411,
+      "technical_checks_passed": true
+    },
+    {
+      "file": "assets/icons/item_rest_ticket.png",
+      "size": [
+        256,
+        256
+      ],
+      "has_real_alpha": true,
+      "alpha_range": [
+        0,
+        255
+      ],
+      "bytes": 3208,
+      "technical_checks_passed": true
+    }
+  ],
+  "badges": [
+    {
+      "file": "assets/badges/badge_first_35k.png",
+      "size": [
+        320,
+        320
+      ],
+      "has_real_alpha": true,
+      "alpha_range": [
+        0,
+        255
+      ],
+      "bytes": 9440,
+      "technical_checks_passed": true
+    },
+    {
+      "file": "assets/badges/badge_sycamore_12k.png",
+      "size": [
+        320,
+        320
+      ],
+      "has_real_alpha": true,
+      "alpha_range": [
+        0,
+        255
+      ],
+      "bytes": 10594,
+      "technical_checks_passed": true
+    },
+    {
+      "file": "assets/badges/badge_sakura_spring.png",
+      "size": [
+        320,
+        320
+      ],
+      "has_real_alpha": true,
+      "alpha_range": [
+        0,
+        255
+      ],
+      "bytes": 9457,
+      "technical_checks_passed": true
+    },
+    {
+      "file": "assets/badges/badge_panda_tea.png",
+      "size": [
+        320,
+        320
+      ],
+      "has_real_alpha": true,
+      "alpha_range": [
+        0,
+        255
+      ],
+      "bytes": 11982,
+      "technical_checks_passed": true
+    }
+  ],
+  "scenes": [
+    {
+      "file": "assets/scenes/shanghai_sycamore.jpg",
+      "size": [
+        640,
+        480
+      ],
+      "bytes": 30831,
+      "technical_checks_passed": true
+    },
+    {
+      "file": "assets/scenes/chengdu_tea.jpg",
+      "size": [
+        640,
+        480
+      ],
+      "bytes": 21883,
+      "technical_checks_passed": true
+    },
+    {
+      "file": "assets/scenes/tokyo_sakura.jpg",
+      "size": [
+        640,
+        480
+      ],
+      "bytes": 28388,
+      "technical_checks_passed": true
+    },
+    {
+      "file": "assets/scenes/vancouver_bay.jpg",
+      "size": [
+        640,
+        480
+      ],
+      "bytes": 24792,
+      "technical_checks_passed": true
+    },
+    {
+      "file": "assets/scenes/london_park.jpg",
+      "size": [
+        640,
+        480
+      ],
+      "bytes": 24621,
+      "technical_checks_passed": true
+    },
+    {
+      "file": "assets/scenes/hangzhou_lake.jpg",
+      "size": [
+        640,
+        480
+      ],
+      "bytes": 22865,
+      "technical_checks_passed": true
+    }
+  ]
+}

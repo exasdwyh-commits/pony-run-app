@@ -1,0 +1,35 @@
+name: pony_run
+description: "《小马快跑》PRD v3.0 Flutter 双端工程骨架（共享服务端 REST 契约与可插拔原生 SDK Adapter）"
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.2
+  provider: ^6.1.2
+  # 原生步数采集（Apple HealthKit / Google Health Connect）
+  health: ^11.1.0
+  # 微信开放平台 SDK（微信一键登录、朋友圈海报分享、跳微信小程序商城核销）
+  fluwx: ^4.6.0
+  # 统一底马骨骼与模块化换装动画
+  rive: ^0.13.14
+  intl: ^0.19.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  # 如需打包本地离线 3D 模型与 Blender 渲染资源，可将 apps/web/public/assets 同步至本目录 assets/ 后取消注释：
+  # assets:
+  #   - assets/models/
+  #   - assets/icons/
+  #   - assets/badges/
+  #   - assets/skins/
+  #   - assets/scenes/

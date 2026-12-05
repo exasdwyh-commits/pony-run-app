@@ -1,0 +1,24 @@
+{
+  "name": "pony-run",
+  "version": "1.0.0",
+  "private": true,
+  "description": "《小马快跑》App v1.0 全栈研发工程 (PRD v3.0 · 全球轻社交与商业闭环版)",
+  "packageManager": "pnpm@10.0.0",
+  "pnpm": {
+    "onlyBuiltDependencies": ["esbuild"]
+  },
+  "scripts": {
+    "dev": "concurrently -n server,web -c cyan,green \"pnpm --filter @pony-run/server dev\" \"pnpm --filter @pony-run/web dev\"",
+    "dev:server": "pnpm --filter @pony-run/server dev",
+    "dev:web": "pnpm --filter @pony-run/web dev",
+    "build": "pnpm --filter @pony-run/shared build && pnpm --filter @pony-run/server build && pnpm --filter @pony-run/web build",
+    "typecheck": "pnpm --filter @pony-run/shared build && pnpm --filter @pony-run/server typecheck && pnpm --filter @pony-run/web typecheck",
+    "test": "pnpm --filter @pony-run/shared test && pnpm --filter @pony-run/server test && pnpm --filter @pony-run/web test",
+    "db:migrate": "pnpm --filter @pony-run/server db:migrate",
+    "art:build": "bash assets-pipeline/build_assets.sh"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.7.3"
+  }
+}

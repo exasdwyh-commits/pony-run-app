@@ -1,0 +1,76 @@
+:root {
+  /* 晨光牧场 × 拍立得暖纸色板 */
+  --bg-canvas: #f2ece0;
+  --bg-app: #faf6ee;
+  --surface-paper: #fffdf8;
+  --surface-tinted: #f5efe3;
+  --surface-meadow: #ebf4ec;
+  --surface-warm-peach: #fdf1ea;
+
+  --ink-primary: #2d2620;
+  --ink-secondary: #685d53;
+  --ink-muted: #8b7e72;
+  --ink-inverse: #fffdf8;
+
+  --brand-terracotta: #e06d44;
+  --brand-terracotta-deep: #c45730;
+  --brand-sage: #4c8b5c;
+  --brand-sage-deep: #376e45;
+  --brand-honey: #c9933b;
+  --brand-honey-soft: #f9eed4;
+
+  --border-warm: rgba(45, 38, 32, 0.09);
+  --border-strong: rgba(45, 38, 32, 0.16);
+  --shadow-paper: 0 8px 24px -6px rgba(45, 38, 32, 0.08), 0 2px 6px -1px rgba(45, 38, 32, 0.04);
+  --shadow-polaroid: 0 10px 28px -8px rgba(45, 38, 32, 0.14);
+  --shadow-float: 0 12px 26px -6px rgba(224, 109, 68, 0.36);
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+
+  --font-sans: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "SF Pro Text", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "PingFang SC", "Hiragino Maru Gothic ProN", "SF Pro Rounded", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: rgba(224, 109, 68, 0.2);
+  color: var(--ink-primary);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--brand-terracotta);
+  outline-offset: 2px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

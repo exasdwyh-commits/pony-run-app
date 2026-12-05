@@ -1,0 +1,39 @@
+services:
+  postgres-cn:
+    image: postgres:16-alpine
+    container_name: pony-run-pg-cn
+    environment:
+      POSTGRES_USER: pony_cn
+      POSTGRES_PASSWORD: pony_cn_pass
+      POSTGRES_DB: pony_run_cn
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_cn_data:/var/lib/postgresql/data
+      - ./apps/server/migrations/001_cn_core_schema.sql:/docker-entrypoint-initdb.d/001_cn_core_schema.sql:ro
+
+  postgres-global:
+    image: postgres:16-alpine
+    container_name: pony-run-pg-global
+    environment:
+      POSTGRES_USER: pony_global
+      POSTGRES_PASSWORD: pony_global_pass
+      POSTGRES_DB: pony_run_global
+    ports:
+      - "5433:5432"
+    volumes:
+      - pg_global_data:/var/lib/postgresql/data
+      - ./apps/server/migrations/002_global_gateway_schema.sql:/docker-entrypoint-initdb.d/002_global_gateway_schema.sql:ro
+
+  redis:
+    image: redis:7-alpine
+    container_name: pony-run-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+volumes:
+  pg_cn_data:
+  pg_global_data:
+  redis_data:
