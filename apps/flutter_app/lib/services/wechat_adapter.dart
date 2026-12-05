@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:fluwx/fluwx.dart';
 
@@ -30,10 +31,30 @@ class FluwxWeChatAdapter implements WeChatBridge {
 
   @override
   Future<String?> loginWithWeChat() async {
-    await _fluwx.authBy(
+    final completer = Completer<String?>();
+    late final FluwxCancelable cancelable;
+    cancelable = _fluwx.addSubscriber((response) {
+      if (response is WeChatAuthResponse && !completer.isCompleted) {
+        completer.complete(response.isSuccessful ? response.code : null);
+        cancelable.cancel();
+      }
+    });
+
+    final launched = await _fluwx.authBy(
       which: NormalAuth(scope: 'snsapi_userinfo', state: 'pony_run_login'),
     );
-    return null; // 实际项目通过 _fluwx.addSubscriber 监听 WeChatAuthResponse.code
+    if (!launched && !completer.isCompleted) {
+      cancelable.cancel();
+      return null;
+    }
+
+    return completer.future.timeout(
+      const Duration(seconds: 60),
+      onTimeout: () {
+        cancelable.cancel();
+        return null;
+      },
+    );
   }
 
   @override

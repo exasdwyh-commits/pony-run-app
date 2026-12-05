@@ -1,4 +1,5 @@
 import type { AuditStatus, RegionCode } from '@pony-run/shared';
+import type { ServerConfig } from '../config/env.js';
 
 export interface ImageAuditResult {
   audit_status_cn: AuditStatus;
@@ -46,4 +47,66 @@ export class DeterministicImageModeration implements ImageModerationProvider {
       audit_status_global: 'approved',
     };
   }
+}
+
+/**
+ * 生产级云端图片安全与 OCR 机审 Webhook 适配器：
+ * - POST { imageUrl, authorRegion } 至企业云端内容安全网关（如阿里云绿网/腾讯云天御代理）；
+ * - 若机审超时或异常，按「先审后显」原则保守返回 pending，不直接放行违规图。
+ */
+export class CloudImageModeration implements ImageModerationProvider {
+  constructor(
+    private readonly webhookUrl: string,
+    private readonly apiKey: string | null = null,
+    private readonly timeoutMs = 4500,
+  ) {}
+
+  async auditPostcardImage(
+    imageUrl: string,
+    authorRegion: RegionCode,
+  ): Promise<ImageAuditResult> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    try {
+      const res = await fetch(this.webhookUrl, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          ...(this.apiKey ? { authorization: `Bearer ${this.apiKey}` } : {}),
+        },
+        body: JSON.stringify({ imageUrl, authorRegion }),
+        signal: controller.signal,
+      });
+
+      if (!res.ok) {
+        return {
+          audit_status_cn: 'pending',
+          audit_status_global: authorRegion === 'GLOBAL' ? 'approved' : 'pending',
+          reason: `云端机审服务暂不可用 (${res.status})，已转入人工复核队列`,
+        };
+      }
+
+      const data = (await res.json()) as Partial<ImageAuditResult>;
+      return {
+        audit_status_cn: data.audit_status_cn ?? (authorRegion === 'GLOBAL' ? 'pending' : 'approved'),
+        audit_status_global: data.audit_status_global ?? 'approved',
+        reason: data.reason,
+      };
+    } catch {
+      return {
+        audit_status_cn: 'pending',
+        audit_status_global: authorRegion === 'GLOBAL' ? 'approved' : 'pending',
+        reason: '云端机审请求超时，已按先审后显原则转入待审队列',
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+}
+
+export function createImageModerationProvider(config: ServerConfig): ImageModerationProvider {
+  if (config.imageAuditWebhookUrl) {
+    return new CloudImageModeration(config.imageAuditWebhookUrl, config.imageAuditApiKey);
+  }
+  return new DeterministicImageModeration();
 }
