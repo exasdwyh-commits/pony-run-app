@@ -18,6 +18,9 @@ export interface ServerConfig {
   wechatMallAppId: string;
   imageAuditWebhookUrl: string | null;
   imageAuditApiKey: string | null;
+  adminApiKey: string | null;
+  sessionSecret: string;
+  rateLimitMaxPerMin: number;
   isTest: boolean;
 }
 
@@ -26,6 +29,7 @@ export function loadConfig(): ServerConfig {
   const wechatAppSecret = process.env.WECHAT_APP_SECRET?.trim() || null;
   const imageAuditWebhookUrl = process.env.IMAGE_AUDIT_WEBHOOK_URL?.trim() || null;
   const imageAuditApiKey = process.env.IMAGE_AUDIT_API_KEY?.trim() || null;
+  const adminApiKey = process.env.ADMIN_API_KEY?.trim() || null;
 
   return {
     port: Number(process.env.PORT ?? 3001),
@@ -49,6 +53,9 @@ export function loadConfig(): ServerConfig {
     wechatMallAppId: process.env.WECHAT_MALL_APP_ID?.trim() || 'wx_pony_wellness_mall_01',
     imageAuditWebhookUrl,
     imageAuditApiKey,
+    adminApiKey,
+    sessionSecret: process.env.SESSION_SECRET?.trim() || 'pony_run_dev_session_secret_change_me',
+    rateLimitMaxPerMin: Number(process.env.RATE_LIMIT_MAX_PER_MIN ?? 120),
     isTest: process.env.NODE_ENV === 'test' || process.env.VITEST === 'true',
   };
 }
