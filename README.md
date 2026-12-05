@@ -11,7 +11,6 @@ pony-run/
 ├── apps/web/                # React + TypeScript + Vite 9:16 移动端 Web App (PWA + Three.js 3D)
 ├── apps/flutter_app/        # Flutter (Dart) 原生双端 4-Tab 完整客户端（共享 REST 契约与 SDK Adapter）
 ├── assets-pipeline/         # Blender 统一底马与场景 3D 资产构建管线
-├── .github/workflows/ci.yml # GitHub Actions 自动化 typecheck / test / build 流水线
 └── docker-compose.yml       # CN 核心区 PG + GLOBAL 网关区 PG + Redis ZSET 容器编排
 ```
 
